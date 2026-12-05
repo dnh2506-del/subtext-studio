@@ -1,24 +1,27 @@
 <div align="center">
-  <h1>📡 Subtext Studio — Threads Autopilot</h1>
-  <p>
-    <strong>Bot săn tin kinh doanh & giải mã chiến lược Marketing tự động mỗi sáng</strong><br/>
-    Cloudflare Workers · Cloudflare KV · Google Apps Script · Gemini API · Threads API · Telegram
-  </p>
 
-  <p>
-    <a href="https://www.threads.net/@haehaehae.1">
-      <img src="https://img.shields.io/badge/Threads-%40haehaehae.1-000000?style=flat-square&logo=threads" alt="Threads" />
-    </a>
-    <img src="https://img.shields.io/badge/Runtime-Cloudflare%20Workers-F38020?style=flat-square&logo=cloudflare" alt="Cloudflare Workers" />
-    <img src="https://img.shields.io/badge/AI-Gemini%20API-8E75B2?style=flat-square" alt="Gemini AI" />
-  </p>
+# 📡 Subtext Studio — Threads Content Autopilot
+
+**Bot Telegram 4 chế độ tự động hóa sản xuất & đăng nội dung Threads**  
+Cloudflare Workers · Cloudflare KV · Gemini & Groq AI · Google Apps Script · Threads Graph API
+
+[[https://img.shields.io/badge/Threads-@haehaehae.1-000000?style=flat-square&logo=threads]](https://www.threads.net/@haehaehae.1)
+[[https://img.shields.io/badge/Runtime-Cloudflare%20Workers-F38020?style=flat-square&logo=cloudflare]](https://workers.cloudflare.com/)
+[[https://img.shields.io/badge/AI-Gemini%20%2B%20Groq-6E56CF?style=flat-square]](https://aistudio.google.com/)
+
 </div>
 
 ---
 
-### ⚙️ Kiến trúc hoạt động (Zero-Server, 0đ/tháng)
+## ✨ 4 Chế độ vận hành qua Telegram
 
-1. **Săn tin đa nguồn (08:30 sáng mỗi ngày):** Cloudflare Cron Trigger đánh thức `worker.js`, xoay vòng lấy tin mới từ 5 nguồn RSS Kinh doanh / Marketing / Công nghệ và lọc trùng với lịch sử trên Google Sheets.
-2. **Đọc bài gốc & Giải mã bằng AI:** Google Apps Script (`apps-script.gs`) tải nội dung chi tiết bài báo gốc và gọi **Gemini API** (Structured JSON Output) kèm bộ lọc **Brand Safety 2 lớp** để viết chuỗi nội dung gồm Hook, Giải mã case study thật và Câu hỏi thảo luận.
-3. **Duyệt 1 chạm qua Telegram (Idempotency Lock):** Bản nháp được lưu vào **Cloudflare KV** (tự hủy sau 24h) và gửi qua Telegram kèm nút `[✅ Đăng lên Threads]`, `[🔄 Đổi bài khác]`, `[❌ Bỏ]`.
-4. **Xuất bản & Tự gia hạn Token:** Khi bấm duyệt, Worker đăng chuỗi bài nối đuôi qua **Threads Graph API**, tự động gia hạn Long-Lived Token sau mỗi 35 ngày và ghi nhật ký vào Google Sheets.
+- **`/viet`** *(Auto 08:30 sáng + thủ công)* — Quét RSS báo kinh doanh/công nghệ, cào nội dung gốc, lọc an toàn thương hiệu và giải mã góc nhìn Marketing thành chuỗi 2–3 mảnh Threads.
+- **`/tip`** — Tạo mẹo thực chiến AI, công cụ web hay, UI/UX, Marketing & Excel/Sheets theo cơ chế lai **70% kho chủ đề chọn lọc + 30% AI tự sáng tạo** (lọc trùng qua Google Sheets).
+- **`/meme`** — Tự chọn ảnh từ kho `memes/` trên GitHub (cache qua Cloudflare KV + `/syncmeme`) và viết caption hài hước/gây tranh luận nhẹ theo gu Gen Z.
+- **`/remix [nội dung]`** — Giải mã cấu trúc bài Threads viral mẫu và viết lại phiên bản mới phù hợp bối cảnh Việt Nam.
+
+## ⚙️ Kiến trúc kỹ thuật (Zero-Server, 0đ/tháng)
+
+1. **Điều phối & Chống Timeout (`worker.js`):** Xử lý Webhook Telegram, lưu nháp có khóa chống bấm đúp vào **Cloudflare KV** (TTL 24h), cache danh sách ảnh meme (hỗ trợ `GITHUB_TOKEN`) và tự động fallback sang **Groq (`openai/gpt-oss-120b`)** trực tiếp nếu Apps Script/Gemini quá tải quá 16 giây.
+2. **Proxy & Xuất bản (`apps-script.gs`):** Đọc toàn văn bài báo (`UrlFetchApp`), điều phối chuỗi AI (`gemini-4-hydrogen` → `gemini-3.6-flash` → `openai/gpt-oss-120b`), đăng ảnh meme lên Threads và ghi nhật ký vào **Google Sheets**.
+3. **Duyệt 1 chạm & Tự gia hạn Token:** Bấm `[✅ Đăng lên Threads]`, `[🔄 Viết lại]` hoặc `[❌ Bỏ]` ngay trên Telegram; tự động làm mới Threads Long-Lived Token mỗi 35 ngày.
