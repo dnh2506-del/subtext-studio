@@ -5,9 +5,11 @@
 **Bot Telegram 4 chế độ tự động hóa sản xuất & đăng nội dung Threads**  
 Cloudflare Workers · Cloudflare KV · Gemini & Groq AI · Google Apps Script · Threads Graph API
 
-[[https://img.shields.io/badge/Threads-@haehaehae.1-000000?style=flat-square&logo=threads]]
-[[https://img.shields.io/badge/Runtime-Cloudflare%20Workers-F38020?style=flat-square&logo=cloudflare]]
-[[https://img.shields.io/badge/AI-Gemini%20%2B%20Groq-6E56CF?style=flat-square]]
+<p align="center">
+  <a href="https://www.threads.net/@haehaehae.1"><img src="https://img.shields.io/badge/Threads-@haehaehae.1-000000?style=flat-square&logo=threads" alt="Threads" /></a>
+  <a href="https://workers.cloudflare.com/"><img src="https://img.shields.io/badge/Runtime-Cloudflare%20Workers-F38020?style=flat-square&logo=cloudflare" alt="Cloudflare Workers" /></a>
+  <a href="https://aistudio.google.com/"><img src="https://img.shields.io/badge/AI-Gemini%20%2B%20Groq-6E56CF?style=flat-square" alt="Gemini + Groq" /></a>
+</p>
 
 </div>
 
