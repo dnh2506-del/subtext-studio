@@ -1,14 +1,16 @@
 const BLOCKED_KEYWORDS = [
   "tai nạn", "tử vong", "án mạng", "giết", "khởi tố", "bắt tạm giam",
-  "tù chung thân", "ma túy", "cờ bạc", "chiến tranh", "biểu tình", "bạo lực"
+  "tù chung thân", "ma túy", "cờ bạc", "chiến tranh", "biểu tình", "bạo lực",
+  "cờ thi đua", "kỷ niệm", "huân chương", "trao tặng", "đầu tư công",
+  "giải ngân", "quốc hội", "hội nghị", "thủ tướng", "bộ trưởng"
 ];
 
 const NEWS_SOURCES = [
-  "https://tuoitre.vn/rss/kinh-doanh.rss",
-  "https://tuoitre.vn/rss/nhip-song-so.rss",
-  "https://www.bing.com/news/search?q=chien+luoc+thuong+hieu+marketing&format=rss&mkt=vi-VN",
-  "https://www.bing.com/news/search?q=hanh+vi+tieu+dung+ban+le+f%26b&format=rss&mkt=vi-VN",
-  "https://www.bing.com/news/search?q=startup+cong+nghe+ai+viet+nam&format=rss&mkt=vi-VN"
+  "https://www.bing.com/news/search?q=chien+luoc+thuong+hieu+marketing+viet+nam&format=rss&mkt=vi-VN",
+  "https://www.bing.com/news/search?q=hanh+vi+tieu+dung+ban+le+f%26b+shopee+tiktok&format=rss&mkt=vi-VN",
+  "https://www.bing.com/news/search?q=site:cafebiz.vn+thuong+hieu+kinh+doanh&format=rss&mkt=vi-VN",
+  "https://www.bing.com/news/search?q=startup+cong+nghe+ai+san+pham+moi&format=rss&mkt=vi-VN",
+  "https://tuoitre.vn/rss/nhip-song-so.rss"
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -131,7 +133,7 @@ async function createAndSendDraft(env, extraIgnoreUrls = []) {
     const pool = candidates.slice(0, 12).sort(() => Math.random() - 0.5);
     const skipReasons = [];
 
-    for (const article of pool.slice(0, 3)) {
+    for (const article of pool.slice(0, 5)) {
       const sourceName = getSourceName(article.link);
       const ai = await generateThreadWithGemini(env, article.title, article.desc || article.title, sourceName, article.link);
       if (!ai.safe_to_post) {
@@ -260,21 +262,21 @@ async function getValidThreadsToken(env) {
 
 // ===== GEMINI QUA APPS SCRIPT (ĐỌC FULL BÀI + GIỌNG VĂN SUBTEXT STUDIO) =====
 async function generateThreadWithGemini(env, title, content, sourceName = "Báo chí", articleUrl = "") {
-  const prompt = `Bạn là chủ kênh Threads "Subtext Studio" — một Marketer trẻ sắc sảo, hay cà phê tán chuyện chiến lược kinh doanh & tâm lý khách hàng từ tin tức thật.
+  const prompt = `Bạn là chủ kênh Threads "Subtext Studio" — một Marketer trẻ sắc sảo, chuyên bóc tách nước cờ thương hiệu, sản phẩm & tâm lý khách hàng từ tin tức thật.
 Nguồn tin thật (${sourceName}):
 Tiêu đề: ${title}
 Tóm tắt RSS: ${content}
 
 LUẬT BẮT BUỘC:
-1. Chỉ dựa trên sự thật có trong bài báo (bao gồm phần NỘI DUNG ĐẦY ĐỦ BÀI BÁO bên dưới nếu có). TUYỆT ĐỐI KHÔNG tự bịa thêm % hay số liệu không có trong bài.
-2. BẮT BUỘC trích dẫn ít nhất 1 tên thương hiệu, hành động cụ thể hoặc con số thật có trong bài báo vào phần Giải mã; CẤM viết chung chung kiểu "bám sát thế mạnh riêng", "điều chỉnh kịp thời", "tối ưu hóa", "đa kênh", "kỷ nguyên".
-3. Viết như người thật đang gõ Threads: câu ngắn dưới 18 chữ, ngắt dòng thoáng, đúng chính tả tiếng Việt 100%, xưng hô tự nhiên ("mình", "mọi người").
-4. Nếu tin là tai nạn, án mạng, lừa đảo bắt bớ hoặc chính trị nhạy cảm -> đặt safe_to_post = false.
+1. Chỉ dựa trên sự thật có trong bài báo (bao gồm NỘI DUNG ĐẦY ĐỦ BÀI BÁO bên dưới nếu có). TUYỆT ĐỐI KHÔNG tự bịa thêm % hay số liệu không có trong bài.
+2. BẮT BUỘC đưa ít nhất 1 tên thương hiệu, sản phẩm, hành động cụ thể hoặc con số "biết nói" có thật trong bài vào bài viết; CẤM viết chung chung kiểu "bám sát thế mạnh", "điều chỉnh kịp thời", "tối ưu hóa", "đa kênh", "kỷ nguyên".
+3. Viết như người thật gõ Threads: câu ngắn dưới 18 chữ, ngắt dòng thoáng, đúng chính tả tiếng Việt 100%, xưng hô tự nhiên ("mình", "mọi người").
+4. BỘ LỌC CHỦ ĐỀ: Đặt safe_to_post = false NGAY nếu tin nói về tai nạn, án mạng, bắt bớ, chính trị nhạy cảm, HOẶC tin thuần hành chính công, đầu tư công, lễ kỷ niệm, trao giải, từ thiện mà không có nước cờ kinh doanh/sản phẩm nào rõ ràng.
 
 Cấu trúc 3 mảnh:
-- part1 (Hook — khoảng 110–180 ký tự): Mở thẳng bằng 1–2 câu gọi tên tình huống cụ thể, nghịch lý hoặc chi tiết đắt giá nhất trong bài khiến người lướt Threads khựng lại đọc tiếp.
-- part2 (Giải mã — khoảng 220–320 ký tự): Nêu rõ thương hiệu/người trong cuộc đã làm hành động cụ thể gì (kèm số liệu thật nếu bài có) và bóc tách tâm lý khách hàng ẩn sau nước đi đó.
-- part3 (Thảo luận — khoảng 120–170 ký tự): 1 câu đúc kết tự nhiên + 1 câu gợi chuyện nhẹ nhàng kiểu người thật hóng hớt trên Threads (CẤM hỏi kiểu khảo sát như "bạn đã triển khai chưa"). Cuối bài ghi "(Nguồn: ${sourceName})".`;
+- part1 (Hook — khoảng 110–180 ký tự): Mở thẳng bằng 1–2 câu nêu nghịch lý, chi tiết cụ thể hoặc con số gây tò mò nhất trong bài khiến người lướt Threads khựng lại đọc tiếp.
+- part2 (Giải mã — khoảng 220–320 ký tự): Kể rõ thương hiệu/nền tảng đã làm cụ thể việc gì và giải mã tác động thực tế tới hành vi mua hàng hoặc túi tiền của người tiêu dùng.
+- part3 (Thảo luận — khoảng 120–170 ký tự): 1 câu đúc kết tự nhiên + 1 câu hỏi đời thường sát trải nghiệm hằng ngày để kéo comment (CẤM hỏi kiểu khảo sát/phỏng vấn). Cuối bài ghi "(Nguồn: ${sourceName})".`;
 
   const res = await fetch(env.SHEETS_WEBAPP_URL, {
     method: "POST",
@@ -282,6 +284,7 @@ Cấu trúc 3 mảnh:
     body: JSON.stringify({
       action: "gemini",
       apiKey: env.GEMINI_API_KEY,
+      groqKey: env.GROQ_API_KEY || "",
       articleUrl,
       payload: {
         contents: [{ parts: [{ text: prompt }] }],
