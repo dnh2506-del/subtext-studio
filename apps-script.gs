@@ -49,20 +49,36 @@ function doPost(e) {
       data.payload.contents[0].parts[0].text += "\n\nNỘI DUNG ĐẦY ĐỦ BÀI BÁO:\n" + fullText;
     }
 
-    const models = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.6-flash", "gemini-4-hydrogen"];
-    let lastText = "";
-    for (const m of models) {
-      const url = "https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + encodeURIComponent(data.apiKey);
-      const resp = UrlFetchApp.fetch(url, {
-        method: "post",
-        contentType: "application/json",
-        payload: JSON.stringify(data.payload),
-        muteHttpExceptions: true
-      });
-      lastText = resp.getContentText();
-      if (resp.getResponseCode() === 200) break;
-      Utilities.sleep(1000);
+    const cascade = [
+      { provider: "gemini", model: "gemini-4-hydrogen" },
+      { provider: "gemini", model: "gemini-3.6-flash" },
+      { provider: "groq",   model: "openai/gpt-oss-120b" },
+      { provider: "groq",   model: "qwen/qwen3.8-27b" },
+      { provider: "gemini", model: "gemini-3.5-flash-lite" }
+    ];
+
+    let lastText = JSON.stringify({ error: { message: "Không gọi được model nào." } });
+    for (const item of cascade) {
+      if (item.provider === "gemini") {
+        const url = "https://generativelanguage.googleapis.com/v1beta/models/" + item.model + ":generateContent?key=" + encodeURIComponent(data.apiKey);
+        const resp = UrlFetchApp.fetch(url, {
+          method: "post",
+          contentType: "application/json",
+          payload: JSON.stringify(data.payload),
+          muteHttpExceptions: true
+        });
+        lastText = resp.getContentText();
+        if (resp.getResponseCode() === 200) break;
+      } else if (item.provider === "groq" && data.groqKey) {
+        const groqWrapped = callGroqAsGemini(data.groqKey, item.model, data.payload.contents[0].parts[0].text);
+        if (groqWrapped) {
+          lastText = groqWrapped;
+          break;
+        }
+      }
+      Utilities.sleep(800);
     }
+
     return ContentService
       .createTextOutput(lastText)
       .setMimeType(ContentService.MimeType.JSON);
@@ -107,4 +123,30 @@ function fetchArticleText(url) {
 
 function testQuyen() {
   Logger.log(UrlFetchApp.fetch("https://www.google.com").getResponseCode());
+}
+
+function callGroqAsGemini(groqKey, model, promptText) {
+  try {
+    const jsonInstruction = '\n\nChỉ trả về duy nhất 1 JSON object hợp lệ gồm 5 khóa: "safe_to_post" (boolean), "reason" (string), "part1" (string), "part2" (string), "part3" (string).';
+    const resp = UrlFetchApp.fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "post",
+      contentType: "application/json",
+      headers: { "Authorization": "Bearer " + groqKey },
+      payload: JSON.stringify({
+        model: model,
+        messages: [{ role: "user", content: promptText + jsonInstruction }],
+        response_format: { type: "json_object" },
+        temperature: 0.7
+      }),
+      muteHttpExceptions: true
+    });
+    if (resp.getResponseCode() !== 200) return null;
+    const data = JSON.parse(resp.getContentText());
+    const content = data?.choices?.[0]?.message?.content;
+    if (!content) return null;
+    JSON.parse(content);
+    return JSON.stringify({ candidates: [{ content: { parts: [{ text: content }] } }] });
+  } catch (e) {
+    return null;
+  }
 }
